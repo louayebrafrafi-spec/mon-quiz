@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test DAS</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:var(--color-background-tertiary,#f5f4f0);color:var(--color-text-primary,#1a1a18);min-height:100vh}
+.container{max-width:720px;margin:0 auto;padding:2rem 1rem}
+.header{text-align:center;margin-bottom:2rem}
+.header h1{font-size:22px;font-weight:500;margin-bottom:.5rem}
+.header p{font-size:14px;color:var(--color-text-secondary,#6b6b68)}
+.progress-bar{background:var(--color-background-secondary,#eeeee9);border-radius:99px;height:6px;margin-bottom:2rem;overflow:hidden}
+.progress-fill{height:100%;background:#534AB7;border-radius:99px;transition:width .4s ease}
+.progress-label{font-size:12px;color:var(--color-text-secondary);text-align:right;margin-bottom:.4rem}
+.card{background:var(--color-background-primary,#fff);border:0.5px solid var(--color-border-tertiary,rgba(0,0,0,.15));border-radius:12px;padding:1.5rem;margin-bottom:1.25rem}
+.q-num{font-size:12px;color:var(--color-text-secondary);margin-bottom:.5rem}
+.q-text{font-size:15px;line-height:1.5;margin-bottom:1.25rem}
+.options{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.opt{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:8px 4px;border-radius:8px;border:0.5px solid var(--color-border-tertiary);transition:all .15s;background:transparent}
+.opt:hover{background:var(--color-background-secondary)}
+.opt.selected{background:#EEEDFE;border-color:#534AB7}
+.opt input{display:none}
+.opt-dot{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--color-border-secondary,rgba(0,0,0,.3));transition:all .15s}
+.opt.selected .opt-dot{background:#534AB7;border-color:#534AB7}
+.opt-label{font-size:11px;color:var(--color-text-secondary);text-align:center;line-height:1.2}
+.opt.selected .opt-label{color:#3C3489}
+.scale-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--color-text-secondary);margin-top:.5rem;padding:0 2px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 24px;border-radius:8px;border:0.5px solid var(--color-border-secondary);background:transparent;color:var(--color-text-primary);cursor:pointer;font-size:14px;transition:all .15s}
+.btn:hover{background:var(--color-background-secondary)}
+.btn-primary{background:#534AB7;color:#EEEDFE;border-color:#534AB7}
+.btn-primary:hover{background:#3C3489;border-color:#3C3489}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem}
+.results{display:none}
+.result-header{text-align:center;margin-bottom:2rem}
+.result-header h2{font-size:22px;font-weight:500;margin-bottom:.5rem}
+.dim-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.dim-title{font-size:15px;font-weight:500;margin-bottom:.75rem;display:flex;align-items:center;justify-content:space-between}
+.score-badge{font-size:13px;font-weight:500;padding:3px 10px;border-radius:99px}
+.score-pos{background:#EAF3DE;color:#3B6D11}
+.score-neg{background:#FCEBEB;color:#A32D2D}
+.score-neu{background:#F1EFE8;color:#5F5E5A}
+.score-bar-bg{background:var(--color-background-secondary);border-radius:99px;height:8px;margin-bottom:.75rem;position:relative}
+.score-bar-fill{height:100%;border-radius:99px;transition:width .6s ease}
+.score-center{position:absolute;left:50%;top:0;height:100%;width:1px;background:var(--color-border-secondary)}
+.dim-desc{font-size:13px;color:var(--color-text-secondary);line-height:1.6}
+.chart-wrap{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem}
+.chart-wrap h3{font-size:15px;font-weight:500;margin-bottom:1rem;text-align:center}
+.section-title{font-size:12px;font-weight:500;color:var(--color-text-secondary);letter-spacing:.05em;text-transform:uppercase;margin:2rem 0 1rem}
+.print-btn{display:flex;justify-content:center;margin-top:1.5rem}
+@media print{.nav,.print-btn,.progress-bar,.progress-label{display:none}}
+@media(max-width:480px){.options{grid-template-columns:repeat(5,1fr)}.opt-label{font-size:9px}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div id="test-section">
+    <div class="header">
+      <h1>Échelle des croyances dysfonctionnelles (DAS)</h1>
+      <p>Cochez une seule réponse pour chacune des 35 questions</p>
+    </div>
+    <div class="progress-label" id="prog-label">Question 1 sur 35</div>
+    <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    <div id="questions-container"></div>
+    <div class="nav">
+      <button class="btn" id="btn-prev" onclick="navigate(-1)"><i class="ti ti-arrow-left"></i> Précédent</button>
+      <button class="btn btn-primary" id="btn-next" onclick="navigate(1)">Suivant <i class="ti ti-arrow-right"></i></button>
+    </div>
+  </div>
+  <div class="results" id="results-section">
+    <div class="result-header">
+      <h2>Vos résultats</h2>
+      <p style="font-size:14px;color:var(--color-text-secondary)">Analyse de vos 7 systèmes de valeurs</p>
+    </div>
+    <div class="chart-wrap">
+      <h3>Vue d'ensemble — Graphique radar</h3>
+      <div style="position:relative;height:320px"><canvas id="radarChart" role="img" aria-label="Graphique radar des 7 dimensions DAS"></canvas></div>
+    </div>
+    <div class="section-title">Détail par dimension</div>
+    <div id="dim-results"></div>
+    <div class="print-btn">
+      <button class="btn" onclick="window.print()"><i class="ti ti-printer"></i> Imprimer les résultats</button>
+      <button class="btn btn-primary" onclick="restart()" style="margin-left:1rem"><i class="ti ti-refresh"></i> Recommencer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions = [
+  "Une critique ennuiera forcément la personne qui la recevra.",
+  "Il vaut mieux abandonner ses propres intérêts pour plaire aux autres.",
+  "J'ai besoin de l'approbation des autres pour être heureux.",
+  "Si une personne importante à mes yeux attend quelque chose de moi, je dois le faire.",
+  "Ma valeur, en tant que personne, dépend grandement de ce que les autres pensent de moi.",
+  "Je ne peux pas être heureux si je ne suis pas aimé de quelqu'un d'autre.",
+  "Si les autres ne nous aiment pas, on n'est forcément moins heureux.",
+  "Si ceux que j'aime me rejettent, cela signifie que j'ai quelque chose qui ne va pas.",
+  "Si une personne que j'aime ne m'aime pas, cela signifie que je ne suis pas digne d'amour.",
+  "L'isolement rend forcément malheureux.",
+  "Pour être une personne de valeur, je dois être véritablement exceptionnel dans au moins un domaine.",
+  "Je dois être utile, productif et créatif, ou la vie ne vaut pas la peine d'être vécue.",
+  "Les gens qui ont de bonnes idées ont plus de valeur que les autres.",
+  "Si je ne réussis pas autant que les autres, cela veut dire que je suis inférieur.",
+  "Si j'échoue dans mon travail, cela veut dire que je suis un raté.",
+  "Si on ne peut pas faire une chose bien, mieux vaut ne pas la faire.",
+  "Il est honteux d'afficher ses faiblesses.",
+  "Il faut essayer d'être le meilleur dans ce que l'on entreprend.",
+  "Si je fais une erreur, il est normal que cela me bouleverse.",
+  "Si je ne me fixe pas les objectifs personnels les plus élevés, je finirai probablement par être une personne de second ordre.",
+  "Si je pense mériter quelque chose, je dois m'attendre à l'obtenir.",
+  "On se sent forcément frustré lorsque des obstacles nous empêchent de parvenir à nos fins.",
+  "Si je fais passer les besoins des autres avant les miens, alors ils devraient m'aider lorsque j'ai besoin d'eux.",
+  "Si je suis un bon mari (une bonne épouse), il est normal que mon conjoint m'aime.",
+  "Si je rends service aux gens, ils me respecteront et me traiteront aussi bien que je les traite.",
+  "Je suis responsable des sentiments et du comportement de mes proches.",
+  "Si je critique la manière dont quelqu'un a fait quelque chose, et que cette personne se met en colère ou a du chagrin, cela veut dire que je l'ai blessée.",
+  "Pour être une personne de valeur, je dois aider ceux qui en ont besoin.",
+  "Si un enfant présente des troubles émotionnels ou du comportement, cela veut dire que ses parents ont échoué dans un domaine important.",
+  "Je devrais être capable de plaire à tout le monde.",
+  "Lorsqu'un événement grave se produit, on peut difficilement maîtriser ses sentiments.",
+  "Il est inutile de vouloir modifier les émotions déplaisantes, car elles sont un élément normal et inévitable de la vie.",
+  "Mon humeur dépend de facteurs qui échappent pour une large part à mon contrôle : mon passé, mes hormones, les biorythmes, le hasard, le destin…",
+  "Mon bonheur dépend pour une large part de ce qui m'arrive.",
+  "Les gens beaux, riches et célèbres sont forcément plus heureux que les autres."
+];
+
+const dims = [
+  {name:"Approbation", range:[0,5], color:"#534AB7"},
+  {name:"Amour", range:[5,10], color:"#D4537E"},
+  {name:"Réalisations", range:[10,15], color:"#1D9E75"},
+  {name:"Perfectionnisme", range:[15,20], color:"#BA7517"},
+  {name:"Droit propre", range:[20,25], color:"#D85A30"},
+  {name:"Omnipotence", range:[25,30], color:"#378ADD"},
+  {name:"Autonomie", range:[30,35], color:"#639922"}
+];
+
+const interpretations = [
+  {
+    pos:"Vous êtes indépendant et avez un sentiment sain de votre valeur personnelle, même face à la critique ou la désapprobation. Les opinions des autres ne dictent pas votre estime de vous-même.",
+    neg:"Vous évaluez votre valeur à travers le regard des autres. La critique ou la désapprobation vous affecte profondément et vous rend vulnérable à la dépression et à l'anxiété."
+  },
+  {
+    pos:"L'amour est souhaitable pour vous, mais pas indispensable à votre bonheur. Vous avez de nombreux intérêts et sources d'épanouissement personnel.",
+    neg:"Vous avez tendance à faire reposer votre bonheur et votre estime sur l'amour reçu. Cette dépendance peut vous amener à des comportements qui éloignent paradoxalement les autres."
+  },
+  {
+    pos:"Vous appréciez la créativité et la productivité sans en faire la condition unique de votre valeur et de votre satisfaction.",
+    neg:"Votre sentiment de valeur est fortement lié à votre productivité. Tout ralentissement (maladie, retraite, échec professionnel) risque de provoquer un effondrement émotionnel."
+  },
+  {
+    pos:"Vous fixez des objectifs sensés et flexibles. Vous tirez satisfaction de vos réalisations sans être obsédé par la perfection. Les erreurs sont pour vous des occasions d'apprendre.",
+    neg:"Vous exigez la perfection de vous-même. Les erreurs sont vécues comme des catastrophes, les échecs comme des horreurs. Vos objectifs irréalistes génèrent frustration et épuisement."
+  },
+  {
+    pos:"Vous ne considérez pas automatiquement que vous avez droit à tout. Vous négociez pour parvenir à vos fins et tolérez bien la frustration.",
+    neg:"Vous avez l'impression que vos besoins devraient être satisfaits par les autres. Cette attente génère frustration, colère ou dépression lorsqu'elle n'est pas comblée."
+  },
+  {
+    pos:"Vous acceptez de ne pas être le centre de l'univers ni responsable de ce qui arrive aux autres. Vos relations sont amicales et non dominatrices.",
+    neg:"Vous vous croyez responsable des sentiments et comportements de vos proches. Cette tendance à la personnalisation engendre culpabilité et sentiment d'impuissance."
+  },
+  {
+    pos:"Votre humeur est générée par vos propres pensées et comportements. Vous assumez la responsabilité de vos sentiments et disposez d'une réelle liberté intérieure.",
+    neg:"Vous croyez que votre bonheur dépend principalement de facteurs extérieurs hors de votre contrôle (passé, hasard, destin…). Cela vous rend très vulnérable aux aléas de la vie."
+  }
+];
+
+const opts = [
+  {label:"Accord total", val:-2},
+  {label:"Accord mitigé", val:-1},
+  {label:"Neutre", val:0},
+  {label:"Désaccord mitigé", val:1},
+  {label:"Désaccord total", val:2}
+];
+
+let current = 0;
+let answers = new Array(35).fill(null);
+const PER_PAGE = 1;
+
+function renderQuestion(idx) {
+  const cont = document.getElementById('questions-container');
+  const answered = answers[idx] !== null;
+  cont.innerHTML = `
+    <div class="card">
+      <div class="q-num">Question ${idx+1} sur 35</div>
+      <div class="q-text">${questions[idx]}</div>
+      <div class="options" id="opts-${idx}">
+        ${opts.map((o,i)=>`
+          <label class="opt ${answers[idx]===o.val?'selected':''}" onclick="select(${idx},${o.val})">
+            <div class="opt-dot"></div>
+            <span class="opt-label">${o.label}</span>
+          </label>`).join('')}
+      </div>
+      <div class="scale-labels"><span>← Dysfonctionnel</span><span>Sain →</span></div>
+    </div>`;
+  updateNav();
+  updateProgress();
+}
+
+function select(qIdx, val) {
+  answers[qIdx] = val;
+  document.querySelectorAll(`#opts-${qIdx} .opt`).forEach((el,i)=>{
+    el.classList.toggle('selected', opts[i].val===val);
+  });
+  updateNav();
+}
+
+function updateNav() {
+  const prev = document.getElementById('btn-prev');
+  const next = document.getElementById('btn-next');
+  prev.disabled = current===0;
+  if(current===34){
+    const allAnswered = answers.every(a=>a!==null);
+    next.innerHTML = '<i class="ti ti-chart-radar"></i> Voir mes résultats';
+    next.disabled = !allAnswered;
+    if(!allAnswered){
+      const remaining = answers.filter(a=>a===null).length;
+      next.title = `${remaining} question(s) sans réponse`;
+    }
+  } else {
+    next.innerHTML = 'Suivant <i class="ti ti-arrow-right"></i>';
+    next.disabled = false;
+  }
+}
+
+function updateProgress() {
+  const answered = answers.filter(a=>a!==null).length;
+  const pct = ((current+1)/35)*100;
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-label').textContent = `Question ${current+1} sur 35 · ${answered} répondu(es)`;
+}
+
+function navigate(dir) {
+  if(dir===1 && current===34){showResults();return;}
+  current = Math.max(0, Math.min(34, current+dir));
+  renderQuestion(current);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function showResults() {
+  document.getElementById('test-section').style.display='none';
+  document.getElementById('results-section').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  const scores = dims.map(d=>{
+    let sum=0;
+    for(let i=d.range[0];i<d.range[1];i++) sum+=answers[i];
+    return sum;
+  });
+
+  // Radar chart
+  new Chart(document.getElementById('radarChart'),{
+    type:'radar',
+    data:{
+      labels:dims.map(d=>d.name),
+      datasets:[{
+        label:'Votre profil',
+        data:scores,
+        backgroundColor:'rgba(83,74,183,0.15)',
+        borderColor:'#534AB7',
+        borderWidth:2,
+        pointBackgroundColor:'#534AB7',
+        pointRadius:4
+      }]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      scales:{r:{min:-10,max:10,ticks:{stepSize:5,font:{size:11}},pointLabels:{font:{size:12}}}},
+      plugins:{legend:{display:false}}
+    }
+  });
+
+  // Dimension cards
+  const cont = document.getElementById('dim-results');
+  cont.innerHTML = scores.map((s,i)=>{
+    const d=dims[i];
+    const interp=interpretations[i];
+    const pct = ((s+10)/20)*100;
+    const badgeClass = s>0?'score-pos':s<0?'score-neg':'score-neu';
+    const badgeText = s>0?`+${s}`:s===0?'0':s;
+    const desc = s>=0?interp.pos:interp.neg;
+    return `
+    <div class="dim-card">
+      <div class="dim-title">
+        <span>${d.name}</span>
+        <span class="score-badge ${badgeClass}">${badgeText} / 10</span>
+      </div>
+      <div class="score-bar-bg">
+        <div class="score-center"></div>
+        <div class="score-bar-fill" style="width:${pct}%;background:${d.color}"></div>
+      </div>
+      <div class="dim-desc">${desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function restart() {
+  answers = new Array(35).fill(null);
+  current = 0;
+  document.getElementById('results-section').style.display='none';
+  document.getElementById('test-section').style.display='block';
+  renderQuestion(0);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+renderQuestion(0);
+</script>
+</body>
+</html>
